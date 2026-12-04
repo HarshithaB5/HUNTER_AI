@@ -1,0 +1,29 @@
+{
+  "best_stars_per_level": {
+    "1": 4,
+    "10": 3,
+    "2": 4,
+    "3": 4,
+    "4": 4,
+    "5": 3,
+    "6": 3,
+    "7": 3,
+    "8": 3,
+    "9": 3
+  },
+  "current_level": 11,
+  "first_completion_rewarded_through": 10,
+  "highest_completed_level": 10,
+  "story_watched": true,
+  "total_coins": 893,
+  "total_stars": 34,
+  "tutorial_completed": true,
+  "unlocked_districts": [
+    "Downtown Security District",
+    "High Security Research Facility",
+    "Training Warehouse",
+    "Underground Metro"
+  ],
+  "unlocked_level": 11,
+  "version": 1
+}

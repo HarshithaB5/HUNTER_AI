@@ -1,0 +1,131 @@
+{
+  "locations": [
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 40,
+      "y": 200
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 40,
+      "y": 440
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 120,
+      "y": 280
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 120,
+      "y": 360
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 120,
+      "y": 440
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 200,
+      "y": 200
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 200,
+      "y": 360
+    },
+    {
+      "observations": 2,
+      "unsuccessful_searches": 0,
+      "x": 280,
+      "y": 200
+    },
+    {
+      "observations": 2,
+      "unsuccessful_searches": 0,
+      "x": 280,
+      "y": 440
+    },
+    {
+      "observations": 2,
+      "unsuccessful_searches": 0,
+      "x": 280,
+      "y": 520
+    },
+    {
+      "observations": 3,
+      "unsuccessful_searches": 0,
+      "x": 280,
+      "y": 600
+    },
+    {
+      "observations": 2,
+      "unsuccessful_searches": 0,
+      "x": 360,
+      "y": 280
+    },
+    {
+      "observations": 2,
+      "unsuccessful_searches": 0,
+      "x": 360,
+      "y": 360
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 360,
+      "y": 440
+    },
+    {
+      "observations": 4,
+      "unsuccessful_searches": 0,
+      "x": 360,
+      "y": 520
+    },
+    {
+      "observations": 2,
+      "unsuccessful_searches": 0,
+      "x": 360,
+      "y": 600
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 440,
+      "y": 440
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 440,
+      "y": 600
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 520,
+      "y": 200
+    },
+    {
+      "observations": 2,
+      "unsuccessful_searches": 0,
+      "x": 520,
+      "y": 440
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 680,
+      "y": 440
+    }
+  ],
+  "version": 1
+}

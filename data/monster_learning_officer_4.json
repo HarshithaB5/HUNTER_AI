@@ -1,0 +1,17 @@
+{
+  "locations": [
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 280,
+      "y": 520
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 440,
+      "y": 440
+    }
+  ],
+  "version": 1
+}

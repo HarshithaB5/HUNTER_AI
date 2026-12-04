@@ -1,0 +1,77 @@
+{
+  "locations": [
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 40,
+      "y": 200
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 120,
+      "y": 360
+    },
+    {
+      "observations": 2,
+      "unsuccessful_searches": 0,
+      "x": 200,
+      "y": 360
+    },
+    {
+      "observations": 2,
+      "unsuccessful_searches": 0,
+      "x": 280,
+      "y": 200
+    },
+    {
+      "observations": 2,
+      "unsuccessful_searches": 0,
+      "x": 280,
+      "y": 440
+    },
+    {
+      "observations": 6,
+      "unsuccessful_searches": 1,
+      "x": 280,
+      "y": 520
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 360,
+      "y": 520
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 440,
+      "y": 440
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 440,
+      "y": 520
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 520,
+      "y": 200
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 520,
+      "y": 520
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 600,
+      "y": 440
+    }
+  ],
+  "version": 1
+}
