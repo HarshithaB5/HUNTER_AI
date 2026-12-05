@@ -48,10 +48,13 @@ class Perception:
         player_position: tuple[float, float],
         facing: pygame.Vector2,
         walls: list[pygame.Rect],
+        vision_radius_multiplier: float = 1.0,
     ) -> bool:
+        if vision_radius_multiplier <= 0:
+            raise ValueError("Vision radius multiplier must be positive.")
         offset = pygame.Vector2(player_position) - pygame.Vector2(monster_position)
         distance = offset.length()
-        if distance > self.vision_radius:
+        if distance > self.vision_radius * vision_radius_multiplier:
             return False
         if distance == 0:
             return True
@@ -76,13 +79,20 @@ class Perception:
         player_moving: bool,
         frame_time: float,
         walls: list[pygame.Rect],
+        *,
+        vision_suppressed: bool = False,
+        vision_radius_multiplier: float = 1.0,
     ) -> PerceptionResult:
         self._sound_cooldown = max(0.0, self._sound_cooldown - frame_time)
-        player_visible = self.can_see(
-            monster_position,
-            player_position,
-            facing,
-            walls,
+        player_visible = (
+            not vision_suppressed
+            and self.can_see(
+                monster_position,
+                player_position,
+                facing,
+                walls,
+                vision_radius_multiplier,
+            )
         )
         if player_visible or not player_moving or self._sound_cooldown > 0:
             return PerceptionResult(player_visible, None)

@@ -1,29 +1,145 @@
 {
+  "attempts_per_level": {
+    "1": 2,
+    "10": 25,
+    "11": 11,
+    "12": 33,
+    "13": 2,
+    "2": 7,
+    "3": 1,
+    "4": 1,
+    "5": 1,
+    "6": 1,
+    "7": 4,
+    "8": 2,
+    "9": 4
+  },
   "best_stars_per_level": {
     "1": 4,
-    "10": 3,
-    "2": 4,
-    "3": 4,
-    "4": 4,
-    "5": 3,
-    "6": 3,
-    "7": 3,
-    "8": 3,
-    "9": 3
+    "10": 1,
+    "11": 1,
+    "12": 1,
+    "2": 1,
+    "3": 5,
+    "4": 5,
+    "5": 5,
+    "6": 5,
+    "7": 2,
+    "8": 4,
+    "9": 2
   },
-  "current_level": 11,
-  "first_completion_rewarded_through": 10,
-  "highest_completed_level": 10,
+  "current_level": 13,
+  "first_completion_rewarded_through": 12,
+  "highest_completed_level": 12,
+  "level_completion_history": {
+    "1": {
+      "best_stars": 4,
+      "completion_count": 1,
+      "first_completion_coins": 108,
+      "last_attempt": 2,
+      "last_bonus_objectives": 1,
+      "last_stars": 4
+    },
+    "10": {
+      "best_stars": 1,
+      "completion_count": 1,
+      "first_completion_coins": 57,
+      "last_attempt": 25,
+      "last_bonus_objectives": 0,
+      "last_stars": 1
+    },
+    "11": {
+      "best_stars": 1,
+      "completion_count": 1,
+      "first_completion_coins": 62,
+      "last_attempt": 11,
+      "last_bonus_objectives": 1,
+      "last_stars": 1
+    },
+    "12": {
+      "best_stars": 1,
+      "completion_count": 1,
+      "first_completion_coins": 57,
+      "last_attempt": 33,
+      "last_bonus_objectives": 0,
+      "last_stars": 1
+    },
+    "2": {
+      "best_stars": 1,
+      "completion_count": 1,
+      "first_completion_coins": 72,
+      "last_attempt": 7,
+      "last_bonus_objectives": 1,
+      "last_stars": 1
+    },
+    "3": {
+      "best_stars": 5,
+      "completion_count": 1,
+      "first_completion_coins": 120,
+      "last_attempt": 1,
+      "last_bonus_objectives": 1,
+      "last_stars": 5
+    },
+    "4": {
+      "best_stars": 5,
+      "completion_count": 1,
+      "first_completion_coins": 125,
+      "last_attempt": 1,
+      "last_bonus_objectives": 2,
+      "last_stars": 5
+    },
+    "5": {
+      "best_stars": 5,
+      "completion_count": 1,
+      "first_completion_coins": 110,
+      "last_attempt": 1,
+      "last_bonus_objectives": 1,
+      "last_stars": 5
+    },
+    "6": {
+      "best_stars": 5,
+      "completion_count": 1,
+      "first_completion_coins": 110,
+      "last_attempt": 1,
+      "last_bonus_objectives": 1,
+      "last_stars": 5
+    },
+    "7": {
+      "best_stars": 2,
+      "completion_count": 1,
+      "first_completion_coins": 69,
+      "last_attempt": 4,
+      "last_bonus_objectives": 0,
+      "last_stars": 2
+    },
+    "8": {
+      "best_stars": 4,
+      "completion_count": 1,
+      "first_completion_coins": 93,
+      "last_attempt": 2,
+      "last_bonus_objectives": 0,
+      "last_stars": 4
+    },
+    "9": {
+      "best_stars": 2,
+      "completion_count": 1,
+      "first_completion_coins": 64,
+      "last_attempt": 4,
+      "last_bonus_objectives": 0,
+      "last_stars": 2
+    }
+  },
   "story_watched": true,
-  "total_coins": 893,
-  "total_stars": 34,
+  "total_coins": 1047,
+  "total_stars": 36,
   "tutorial_completed": true,
   "unlocked_districts": [
     "Downtown Security District",
     "High Security Research Facility",
+    "Industrial Harbor",
     "Training Warehouse",
     "Underground Metro"
   ],
-  "unlocked_level": 11,
+  "unlocked_level": 13,
   "version": 1
 }

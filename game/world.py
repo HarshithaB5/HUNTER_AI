@@ -49,6 +49,8 @@ class LevelDifficulty:
     laser_count: int
     security_door_count: int
     moving_obstacle_count: int
+    challenge_name: str | None
+    time_limit_seconds: float | None
     MAX_POLICE_COUNT = 6
 
     @classmethod
@@ -91,6 +93,20 @@ class LevelDifficulty:
                 0 if level_number < 19
                 else 1 if level_number < 31
                 else 2
+            ),
+            challenge_name=(
+                "HIGH-SECURITY LOCKDOWN"
+                if level_number >= 10 and level_number % 10 == 0
+                else "TIME-LIMITED ESCAPE"
+                if level_number >= 7 and level_number % 7 == 0
+                else "BONUS TREASURE"
+                if level_number >= 5 and level_number % 5 == 0
+                else None
+            ),
+            time_limit_seconds=(
+                210.0
+                if level_number >= 7 and level_number % 7 == 0
+                else None
             ),
         )
 
@@ -323,6 +339,7 @@ class World:
         self._active_lasers: set[int] = set()
         self._elapsed_time = 0.0
         self._visible_cameras: set[int] = set()
+        self._disabled_cameras: set[int] = set()
         self._occupied_alarm_zones: set[int] = set()
         self.security_cameras = self._create_security_cameras(
             self.difficulty.camera_count
@@ -347,6 +364,7 @@ class World:
             obstacle.rect for obstacle in self.moving_security_obstacles
         )
         self.exit_rect = pygame.Rect(*layout.exit_rect)
+        self.alternate_exit_rects = self._create_alternate_exits()
         self._background = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT))
         self._draw_background(self._background, self.district_name)
         for wall in self._base_walls:
@@ -909,10 +927,140 @@ class World:
         return reached
 
     def collision_walls(self, exit_unlocked: bool) -> list[pygame.Rect]:
-        """Treat the service exit as a solid barrier until all keys are found."""
+        """Treat every exit as a solid barrier until all keys are found."""
         if exit_unlocked:
             return self.walls
-        return [*self.walls, self.exit_rect]
+        return [*self.walls, *self.exit_rects]
+
+    @property
+    def exit_rects(self) -> tuple[pygame.Rect, ...]:
+        return (self.exit_rect, *self.alternate_exit_rects)
+
+    def _create_alternate_exits(self) -> tuple[pygame.Rect, ...]:
+        if self.level_number < 10 or self.level_number % 10 != 0:
+            return ()
+        positions, neighbors = self._walkable_grid(self.walls)
+        reachable = self._reachable_nodes(
+            self.player_start,
+            positions,
+            neighbors,
+        )
+        anchors = (
+            self.player_start,
+            *self.key_positions,
+            self.exit_rect.center,
+            *self.police_starts,
+        )
+        candidates = [
+            positions[node]
+            for node in reachable
+            if all(
+                pygame.Vector2(positions[node]).distance_to(anchor) >= 92
+                for anchor in anchors
+            )
+        ]
+        random.Random(self.seed ^ 0x45584954).shuffle(candidates)
+        for position in candidates:
+            exit_rect = pygame.Rect(0, 0, 30, 38)
+            exit_rect.center = position
+            if not any(exit_rect.colliderect(wall) for wall in self.walls):
+                return (exit_rect,)
+        return ()
+
+    @property
+    def disabled_camera_count(self) -> int:
+        return len(self._disabled_cameras)
+
+    def powerup_spawn_points(self) -> tuple[tuple[int, int], ...]:
+        """Select reachable, non-blocking pickup positions for later districts."""
+        if self.level_number < 3:
+            return ()
+        positions, neighbors = self._walkable_grid(self.walls)
+        reachable = self._reachable_nodes(
+            self.player_start,
+            positions,
+            neighbors,
+        )
+        candidates = [
+            positions[node]
+            for node in reachable
+            if all(
+                pygame.Vector2(positions[node]).distance_to(anchor) >= 58
+                for anchor in (
+                    self.player_start,
+                    *self.key_positions,
+                    self.exit_rect.center,
+                    *self.police_starts,
+                )
+            )
+        ]
+        random.Random(self.seed ^ 0x504F5745).shuffle(candidates)
+        count = min(3, 1 + max(0, (self.level_number - 9) // 8))
+        chosen: list[tuple[int, int]] = []
+        for position in candidates:
+            if all(
+                pygame.Vector2(position).distance_to(existing) >= 72
+                for existing in chosen
+            ):
+                chosen.append(position)
+                if len(chosen) == count:
+                    break
+        return tuple(chosen)
+
+    def optional_objective_spawn_points(self) -> tuple[tuple[int, int], ...]:
+        """Return reachable pickup locations for bonus coin and treasure goals."""
+        if self.level_number < 4:
+            return ()
+        positions, neighbors = self._walkable_grid(self.walls)
+        reachable = self._reachable_nodes(
+            self.player_start,
+            positions,
+            neighbors,
+        )
+        excluded = (
+            self.player_start,
+            *self.key_positions,
+            self.exit_rect.center,
+            *self.police_starts,
+            *self.powerup_spawn_points(),
+        )
+        candidates = [
+            positions[node]
+            for node in reachable
+            if all(
+                pygame.Vector2(positions[node]).distance_to(anchor) >= 54
+                for anchor in excluded
+            )
+        ]
+        random.Random(self.seed ^ 0x4F424A45).shuffle(candidates)
+        count = 2 if self.level_number >= 5 and self.level_number % 5 == 0 else 1
+        chosen: list[tuple[int, int]] = []
+        for position in candidates:
+            if all(
+                pygame.Vector2(position).distance_to(existing) >= 72
+                for existing in chosen
+            ):
+                chosen.append(position)
+                if len(chosen) == count:
+                    break
+        return tuple(chosen)
+
+    def disable_camera_near(
+        self,
+        player_position: tuple[int, int],
+        radius: float = 58,
+    ) -> bool:
+        """Disable one nearby camera once, making its cone harmless thereafter."""
+        for index, camera in enumerate(self.security_cameras):
+            if (
+                index not in self._disabled_cameras
+                and pygame.Vector2(player_position).distance_to(camera.position)
+                <= radius
+            ):
+                self._disabled_cameras.add(index)
+                self._visible_cameras.discard(index)
+                return True
+        return False
 
     def update_security(
         self,
@@ -929,6 +1077,7 @@ class World:
         visible_cameras = {
             index
             for index, camera in enumerate(self.security_cameras)
+            if index not in self._disabled_cameras
             if self._camera_can_see(camera, player_position)
         }
         alerts = [
@@ -1047,7 +1196,9 @@ class World:
 
     def _draw_security_systems(self, surface: pygame.Surface) -> None:
         self._camera_overlay.fill((0, 0, 0, 0))
-        for camera in self.security_cameras:
+        for index, camera in enumerate(self.security_cameras):
+            if index in self._disabled_cameras:
+                continue
             direction = self._camera_direction(camera).normalize()
             half_angle = math.radians(camera.half_fov_degrees)
             left = pygame.Vector2(camera.position) + direction.rotate(
@@ -1077,11 +1228,20 @@ class World:
                 1,
             )
         surface.blit(self._camera_overlay, (0, 0))
-        for camera in self.security_cameras:
+        for index, camera in enumerate(self.security_cameras):
             direction = self._camera_direction(camera).normalize()
+            disabled = index in self._disabled_cameras
+            camera_color = (118, 132, 145) if disabled else (124, 180, 214)
             pygame.draw.circle(surface, (7, 18, 31), camera.position, 8)
-            pygame.draw.circle(surface, (124, 180, 214), camera.position, 6, 2)
-            pygame.draw.circle(surface, (236, 93, 103), camera.position, 2)
+            pygame.draw.circle(surface, camera_color, camera.position, 6, 2)
+            pygame.draw.circle(
+                surface,
+                (75, 91, 103) if disabled else (236, 93, 103),
+                camera.position,
+                2,
+            )
+            if disabled:
+                continue
             indicator = pygame.Vector2(camera.position) + direction * 11
             pygame.draw.line(
                 surface,
@@ -1386,6 +1546,22 @@ class World:
         seconds = pygame.time.get_ticks() / 1000
         self._draw_signal_lights(surface, seconds)
         self._draw_exit(surface, exit_unlocked, seconds)
+        for exit_rect in self.alternate_exit_rects:
+            frame = exit_rect.inflate(8, 6)
+            color = UNLOCKED_EXIT_COLOR if exit_unlocked else LOCKED_EXIT_COLOR
+            pygame.draw.rect(surface, (5, 11, 22), frame, border_radius=3)
+            pygame.draw.rect(surface, (78, 105, 132), frame, 2, border_radius=3)
+            pygame.draw.rect(surface, (11, 23, 39), exit_rect, border_radius=2)
+            if exit_unlocked:
+                pygame.draw.line(
+                    surface,
+                    color,
+                    (exit_rect.left + 5, exit_rect.centery),
+                    (exit_rect.right - 5, exit_rect.centery),
+                    2,
+                )
+            else:
+                pygame.draw.circle(surface, color, exit_rect.center, 4)
         surface.blit(self._security_overlay, (0, 0))
         self._draw_security_systems(surface)
 

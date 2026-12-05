@@ -24,7 +24,14 @@ from ai.decision_engine import MonsterState
 from game.audio import GameAudio
 from game.collectibles import Collectibles
 from game.monster import Monster
+from game.objectives import OptionalObjectives
 from game.player import KeyState, Player, direction_from_keys
+from game.powerups import (
+    POWER_UP_COLORS,
+    POWER_UP_ORDER,
+    PowerUpInventory,
+    PowerUpKind,
+)
 from game.progression import LevelReward, PlayerProgression
 from game.world import World
 
@@ -37,7 +44,7 @@ class Game:
     ROADMAP_HISTORY_LENGTH = 4
     ROADMAP_CURRENT_X = 540
     ROADMAP_STEP_X = 115
-    COMPLETION_SUMMARY_SECONDS = 2.4
+    COMPLETION_SUMMARY_SECONDS = 4.0
     COIN_ANIMATION_SECONDS = 1.8
     VAULT_POSITION = (700, 512)
     STORY_SCENE_SECONDS = 3.0
@@ -73,6 +80,11 @@ class Game:
         self.completion_summary_active = False
         self._completion_elapsed = 0.0
         self._level_reward: LevelReward | None = None
+        self._summary_continue_rect = pygame.Rect(326, 432, 148, 34)
+        self._powerup_overlay = pygame.Surface(
+            (260, 260),
+            pygame.SRCALPHA,
+        )
         self.roadmap_unlocked = False
         self._roadmap_elapsed = 0.0
         self._roadmap_completed_level = 0
@@ -102,12 +114,16 @@ class Game:
         self._security_message = ""
         self._security_message_time = 0.0
         self.game_over = False
+        self._failure_reason = "The police caught up with you."
         self.debug_mode = False
         self.elapsed_time = 0.0
         self.started = not show_title
         self._showing_title = show_title
+        self._active_attempt_level: int | None = None
         self.audio = GameAudio()
         self._load_level(self.level_number)
+        if self.started:
+            self._begin_level_attempt()
         self.audio.update_monster_state(self.monster.state)
 
         self.title_font = pygame.font.SysFont("georgia", 24, bold=True)
@@ -289,12 +305,25 @@ class Game:
         adaptive_learning: AdaptiveLearning | None = None,
     ) -> None:
         """Create level-local objects while reusing learning and progression."""
+        if self._active_attempt_level != level_number:
+            self._active_attempt_level = None
         self.world = World(level_number)
         if level_number <= self.progression.unlocked_level:
             self.progression.set_current_level(level_number)
             self.progression.unlock_district(self.world.district_name)
         self.player = Player(self.world.player_start)
         self.collectibles = Collectibles(self.world.key_positions)
+        self.optional_objectives = OptionalObjectives(
+            level_number,
+            self.world.optional_objective_spawn_points(),
+        )
+        self.powerups = PowerUpInventory(
+            self.world.powerup_spawn_points(),
+            level_number,
+        )
+        self._smoke_position: tuple[int, int] | None = None
+        self._decoy_position: tuple[int, int] | None = None
+        self._shortcut_used = False
         self.police_officers = []
         if adaptive_learning is not None:
             self._adaptive_learning_by_officer[0] = adaptive_learning
@@ -335,6 +364,12 @@ class Game:
         self._alarm_events = 0
         self._was_any_police_chasing = False
 
+    def _begin_level_attempt(self) -> None:
+        if self._active_attempt_level == self.level_number:
+            return
+        self.progression.start_level_attempt(self.level_number)
+        self._active_attempt_level = self.level_number
+
     def update(self, frame_time: float, keys: KeyState) -> None:
         """Advance gameplay, clamping time so a pause cannot cause a large jump."""
         if not self.started or self.game_over:
@@ -372,6 +407,18 @@ class Game:
         direction = direction_from_keys(keys)
         previous_player_position = self.player.rect.center
         self.elapsed_time += safe_frame_time
+        time_limit = self.world.difficulty.time_limit_seconds
+        if time_limit is not None and self.elapsed_time >= time_limit:
+            self.game_over = True
+            self._failure_reason = "The escape time limit expired."
+            self.audio.play_effect("game_over")
+            self.audio.end_pursuit()
+            return
+        self.powerups.update(safe_frame_time)
+        if self.powerups.remaining[PowerUpKind.SMOKE_BOMB] == 0:
+            self._smoke_position = None
+        if self.powerups.remaining[PowerUpKind.DECOY_DEVICE] == 0:
+            self._decoy_position = None
         alarm_locations = self.world.update_security(
             self.elapsed_time,
             self.player.rect,
@@ -388,15 +435,33 @@ class Game:
             safe_frame_time,
             direction,
             self.world.collision_walls(exit_unlocked),
+            speed_multiplier=(
+                1.4
+                if self.powerups.remaining[PowerUpKind.SPEED_BOOST] > 0
+                else 1.0
+            ),
         )
         keys_before = self.collectibles.collected_count
         self.collectibles.collect_touching(self.player.rect)
         if self.collectibles.collected_count > keys_before:
             self.audio.play_effect("key")
+        for kind in self.powerups.collect_touching(self.player.rect):
+            self._security_message = f"GADGET ACQUIRED  //  {kind.value.upper()}"
+            self._security_message_time = 2.5
+            self.audio.play_effect("key")
+        for objective in self.optional_objectives.collect_touching(
+            self.player.rect
+        ):
+            self._security_message = f"OPTIONAL OBJECTIVE  //  {objective.value.upper()}"
+            self._security_message_time = 2.5
+            self.audio.play_effect("key")
 
         if (
             self.collectibles.collected_count == self.collectibles.total_count
-            and self.player.rect.colliderect(self.world.exit_rect)
+            and any(
+                self.player.rect.colliderect(exit_rect)
+                for exit_rect in self.world.exit_rects
+            )
         ):
             self._complete_level()
             return
@@ -405,23 +470,70 @@ class Game:
             officer.state is MonsterState.CHASE
             for officer in self.police_officers
         )
-        alert_location = alarm_locations[0] if alarm_locations else None
+        smoke_position = self._smoke_position
+        decoy_position = self._decoy_position
+        decoy_active = (
+            decoy_position is not None
+            and self.powerups.remaining[PowerUpKind.DECOY_DEVICE] > 0
+        )
+        smoke_active = (
+            smoke_position is not None
+            and self.powerups.remaining[PowerUpKind.SMOKE_BOMB] > 0
+        )
+        smoke_covers_player = (
+            smoke_active
+            and smoke_position is not None
+            and pygame.Vector2(self.player.rect.center).distance_to(
+                smoke_position
+            ) <= 94
+        )
         for index, officer in enumerate(self.police_officers):
+            officer_distance_to_smoke = (
+                pygame.Vector2(officer.rect.center).distance_to(
+                    smoke_position
+                )
+                if smoke_active and smoke_position is not None
+                else float("inf")
+            )
+            smoke_blocks_vision = (
+                smoke_covers_player
+                and officer_distance_to_smoke <= 125
+            )
+            decoy_in_range = (
+                decoy_position is not None
+                and decoy_active
+                and pygame.Vector2(officer.rect.center).distance_to(
+                    decoy_position
+                ) <= officer.perception.hearing_radius
+            )
+            if alarm_locations:
+                officer_alert = alarm_locations[index % len(alarm_locations)]
+            elif smoke_blocks_vision:
+                officer_alert = smoke_position
+            elif decoy_in_range:
+                officer_alert = decoy_position
+            else:
+                officer_alert = None
             officer.update(
                 safe_frame_time,
                 self.player.rect,
                 self.player.rect.center != previous_player_position,
                 self.elapsed_time,
-                alert_location=(
-                    alarm_locations[index % len(alarm_locations)]
-                    if alarm_locations
-                    else alert_location
-                ),
+                alert_location=officer_alert,
                 avoidance_rects=tuple(
                     other.rect.copy()
                     for other in self.police_officers
                     if other is not officer
                 ),
+                vision_suppressed=smoke_blocks_vision,
+                vision_radius_multiplier=(
+                    0.55
+                    if self.powerups.remaining[
+                        PowerUpKind.TEMPORARY_DISGUISE
+                    ] > 0
+                    else 1.0
+                ),
+                alert_overrides_sound=decoy_in_range and not alarm_locations,
             )
         any_chasing = any(
             officer.state is MonsterState.CHASE
@@ -444,18 +556,27 @@ class Game:
             for officer in self.police_officers
         ):
             self.game_over = True
+            self._failure_reason = "The police caught up with you."
             self.audio.play_effect("game_over")
             self.audio.end_pursuit()
 
     def _complete_level(self) -> None:
         if self.level_transition:
             return
+        bonus_objectives = (
+            self.optional_objectives.completed_count
+            + self.world.disabled_camera_count
+            + int(self._alarm_events == 0)
+            + int(self._detection_events == 0)
+            + int(self._shortcut_used)
+        )
         self._level_reward = self.progression.complete_level(
             self.level_number,
             self.elapsed_time,
             self._detection_events,
             self.collectibles.collected_count,
             self._alarm_events,
+            bonus_objectives,
         )
         if self._level_reward is None:
             self._displayed_coin_balance = self.progression.total_coins
@@ -477,8 +598,11 @@ class Game:
     def reset(self) -> None:
         """Restart this level while retaining learned hiding-location data."""
         learning = self.monster.adaptive_learning
+        self._active_attempt_level = None
         self._load_level(self.level_number, learning)
+        self._begin_level_attempt()
         self.game_over = False
+        self._failure_reason = "The police caught up with you."
         self.level_transition = False
         self.completion_summary_active = False
         self.roadmap_unlocked = False
@@ -500,7 +624,9 @@ class Game:
         ):
             return
         learning = self.monster.adaptive_learning
+        self._active_attempt_level = None
         self._load_level(self.level_number + 1, learning)
+        self._begin_level_attempt()
         self.level_transition = False
         self.completion_summary_active = False
         self.roadmap_unlocked = False
@@ -538,6 +664,59 @@ class Game:
             self.progression.mark_tutorial_completed()
             self.tutorial_active = False
 
+    def activate_powerup(self, kind: PowerUpKind) -> bool:
+        if (
+            not self.started
+            or self.story_active
+            or self.main_roadmap_active
+            or self.level_transition
+            or self.game_over
+        ):
+            return False
+        if kind is PowerUpKind.SECURITY_KEYCARD:
+            if self.powerups.charges[kind] < 1:
+                return False
+            for index, door in enumerate(self.world.security_doors):
+                if (
+                    not door.is_open
+                    and pygame.Vector2(self.player.rect.center).distance_to(
+                        door.rect.center
+                    ) <= 72
+                    and self.world.open_security_door(index)
+                ):
+                    self.powerups.use_keycard()
+                    self._shortcut_used = True
+                    self._security_message = "SECURITY SHORTCUT OPEN  //  KEYCARD USED"
+                    self._security_message_time = 2.5
+                    self.audio.play_effect("key")
+                    return True
+            self._security_message = "KEYCARD REQUIRED NEAR A LOCKED DOOR"
+            self._security_message_time = 2.5
+            return False
+
+        if not self.powerups.activate(kind):
+            return False
+        if kind is PowerUpKind.SMOKE_BOMB:
+            self._smoke_position = self.player.rect.center
+        elif kind is PowerUpKind.DECOY_DEVICE:
+            facing = self.player.facing
+            if facing.length_squared() == 0:
+                facing = pygame.Vector2(1, 0)
+            target = pygame.Vector2(self.player.rect.center) + facing * 160
+            target.x = min(736, max(64, target.x))
+            target.y = min(548, max(104, target.y))
+            self._decoy_position = self.world._coarse_position(
+                (round(target.x), round(target.y))
+            )
+        self._security_message = f"GADGET ACTIVE  //  {kind.value.upper()}"
+        self._security_message_time = 2.5
+        self.audio.play_effect(
+            "detection"
+            if kind in (PowerUpKind.SMOKE_BOMB, PowerUpKind.DECOY_DEVICE)
+            else "key"
+        )
+        return True
+
     def _advance_story(self) -> None:
         next_scene = math.floor(self._story_elapsed / self.STORY_SCENE_SECONDS) + 1
         if next_scene >= len(self.STORY_SCENES):
@@ -554,6 +733,7 @@ class Game:
 
     def _start_from_roadmap(self) -> None:
         self.main_roadmap_active = False
+        self._begin_level_attempt()
         if not self.progression.tutorial_completed:
             self.tutorial_active = True
             self._tutorial_page = 0
@@ -603,6 +783,11 @@ class Game:
             self._advance_tutorial()
 
     def interact(self) -> bool:
+        if self.world.disable_camera_near(self.player.rect.center):
+            self._security_message = "SECURITY CAMERA DISABLED"
+            self._security_message_time = 2.5
+            self.audio.play_effect("key")
+            return True
         if self.collectibles.collected_count == 0:
             return False
         for index, door in enumerate(self.world.security_doors):
@@ -614,6 +799,7 @@ class Game:
                 <= 58
                 and self.world.open_security_door(index)
             ):
+                self._shortcut_used = True
                 self._security_message = "SECURITY DOOR OPEN // KEYCARD ACCEPTED"
                 self._security_message_time = 2.5
                 return True
@@ -1196,46 +1382,84 @@ class Game:
         self.screen.blit(name, name.get_rect(center=(400, 224)))
         reward = self._level_reward
         if reward is None:
-            details = (
-                "FIRST-COMPLETION REWARD ALREADY RECORDED",
-                f"TOTAL COINS  {self.progression.total_coins}",
-                f"BEST RATING  "
-                f"{self.progression.best_stars_per_level.get(self.level_number, 0)}/5",
+            attempts = self.progression.attempts_per_level.get(
+                self.level_number,
+                0,
             )
-            stars = self.progression.best_stars_per_level.get(self.level_number, 0)
+            stars = 0
+            best_stars = self.progression.best_stars_per_level.get(
+                self.level_number,
+                0,
+            )
+            coins_earned = 0
+            bonus_objectives = 0
+            objective_bonus = 0
+            first_completion = False
         else:
-            details = (
-                f"+{reward.coins_earned} COINS   //   "
-                f"{reward.stars_earned}/5 STARS",
-                f"STAR BONUS +{reward.star_bonus}   "
-                f"KEY BONUS +{reward.key_bonus}",
-                f"TIME +{reward.time_bonus}   STEALTH +{reward.stealth_bonus}   "
-                f"ALARM-FREE +{reward.alarm_bonus}",
-                f"COMPLETION {reward.completion_time:.0f}s   "
-                f"POLICE DETECTIONS {reward.detections}   "
-                f"ALARMS {reward.alarms_triggered}",
-                "STARS: escape + keys + <=180s + no police detection + no alarms",
-                f"VAULT BALANCE AFTER COLLECTION  {self.progression.total_coins}",
-            )
+            attempts = reward.attempts
             stars = reward.stars_earned
+            best_stars = reward.best_stars
+            coins_earned = reward.coins_earned
+            bonus_objectives = reward.bonus_objectives
+            objective_bonus = reward.objective_bonus
+            first_completion = reward.is_first_completion
+        next_level_state = (
+            "UNLOCKED"
+            if first_completion
+            else "AVAILABLE"
+        )
+        details = (
+            f"ATTEMPTS TO COMPLETE  {attempts}",
+            f"STARS EARNED  {stars}/5   //   BEST  {best_stars}/5",
+            (
+                f"COINS EARNED  +{coins_earned}"
+                if first_completion
+                else "REPLAY COMPLETE  //  NO COMPLETION COINS"
+            ),
+            f"NEXT LEVEL  {self.level_number + 1}  {next_level_state}",
+            (
+                f"OPTIONAL OBJECTIVES  {bonus_objectives}  //  "
+                f"+{objective_bonus} BONUS COINS"
+            ),
+            f"HEIST VAULT BALANCE  {self.progression.total_coins}",
+        )
         for index, line in enumerate(details):
-            font = self.micro_font if index >= 1 else self.small_font
-            color = (175, 201, 220) if index >= 1 else (213, 230, 242)
+            font = self.micro_font if index >= 2 else self.small_font
+            color = (175, 201, 220) if index >= 2 else (213, 230, 242)
             text = font.render(line, True, color)
-            self.screen.blit(text, text.get_rect(center=(400, 289 + index * 31)))
+            self.screen.blit(text, text.get_rect(center=(400, 290 + index * 25)))
         for index in range(5):
+            animation = self._completion_elapsed - index * 0.12
+            scale = min(1.0, max(0.0, animation / 0.2))
+            radius = round(7 + 4 * scale)
             self._draw_star(
                 self.screen,
-                (344 + index * 28, 251),
-                11,
-                filled=index < stars,
+                (344 + index * 28, 252),
+                radius,
+                filled=index < stars and animation >= 0,
             )
-        hint = self.micro_font.render(
-            "ENTER  VIEW ROADMAP",
-            True,
-            (148, 192, 220),
+        pygame.draw.rect(
+            self.screen,
+            (25, 82, 116),
+            self._summary_continue_rect,
+            border_radius=5,
         )
-        self.screen.blit(hint, hint.get_rect(center=(400, 458)))
+        pygame.draw.rect(
+            self.screen,
+            (102, 182, 220),
+            self._summary_continue_rect,
+            1,
+            border_radius=5,
+        )
+        button_text = self.micro_font.render(
+            "CONTINUE  //  ENTER",
+            True,
+            (223, 242, 251),
+        )
+        self.screen.blit(
+            button_text,
+            button_text.get_rect(center=self._summary_continue_rect.center),
+        )
 
     def _prepare_roadmap(self) -> None:
         completed_level = self._roadmap_completed_level
@@ -1840,6 +2064,13 @@ class Game:
             exit_unlocked=self.collectibles.collected_count
             == self.collectibles.total_count,
         )
+        self.powerups.draw_pickups(self.screen, self.elapsed_time)
+        self._draw_powerup_effects()
+        self.optional_objectives.draw(
+            self.screen,
+            self.elapsed_time,
+            self.player.rect.center,
+        )
         self.collectibles.draw(self.screen)
         if self.debug_mode:
             for officer in self.police_officers:
@@ -1937,6 +2168,20 @@ class Game:
             self.small_font.render(status, True, status_color),
             (655, 29),
         )
+        challenge_name = self.world.difficulty.challenge_name
+        if challenge_name is not None:
+            time_limit = self.world.difficulty.time_limit_seconds
+            challenge_detail = (
+                f"{max(0, time_limit - self.elapsed_time):.0f}s"
+                if time_limit is not None
+                else "ACTIVE"
+            )
+            challenge_text = self._fit_text(
+                f"{challenge_name}  {challenge_detail}",
+                self.micro_font,
+                132,
+            )
+            self.screen.blit(challenge_text, (649, 45))
 
         if self.game_over:
             hint_label = (
@@ -1946,7 +2191,7 @@ class Game:
             )
         else:
             hint_label = (
-                "MOVE: WASD / ARROWS   M AUDIO: "
+                "MOVE: WASD / ARROWS   1-5 GADGETS   M AUDIO: "
                 + ("OFF" if self.audio.muted else "ON")
                 + "   E DOOR   F1 AI   F2 RESET"
             )
@@ -1971,9 +2216,69 @@ class Game:
             MUTED_TEXT_COLOR,
         )
         self.screen.blit(totals, totals.get_rect(topright=(780, 59)))
+        self._draw_powerup_hud()
 
         if self.debug_mode:
             self._draw_debug_log()
+
+    def _draw_powerup_hud(self) -> None:
+        pygame.draw.rect(self.screen, (7, 17, 30), (10, 73, 780, 15))
+        for index, kind in enumerate(POWER_UP_ORDER):
+            x = 20 + index * 154
+            color = POWER_UP_COLORS[kind]
+            pygame.draw.circle(self.screen, color, (x + 4, 80), 4)
+            remaining = self.powerups.remaining[kind]
+            status = (
+                f"{remaining:.1f}s"
+                if remaining > 0
+                else f"x{self.powerups.charges[kind]}"
+            )
+            text = self.micro_font.render(
+                f"{index + 1} {kind.value.upper()} {status}",
+                True,
+                (211, 226, 238),
+            )
+            self.screen.blit(text, (x + 11, 73))
+
+    def _draw_powerup_effects(self) -> None:
+        smoke_active = (
+            self._smoke_position is not None
+            and self.powerups.remaining[PowerUpKind.SMOKE_BOMB] > 0
+        )
+        decoy_active = (
+            self._decoy_position is not None
+            and self.powerups.remaining[PowerUpKind.DECOY_DEVICE] > 0
+        )
+        if smoke_active:
+            self._powerup_overlay.fill((0, 0, 0, 0))
+            center = (
+                self._smoke_position[0] - 130,
+                self._smoke_position[1] - 130,
+            )
+            pygame.draw.circle(
+                self._powerup_overlay,
+                (177, 194, 210, 54),
+                (130, 130),
+                94,
+            )
+            pygame.draw.circle(
+                self._powerup_overlay,
+                (216, 228, 237, 130),
+                (130, 130),
+                94,
+                2,
+            )
+            self.screen.blit(self._powerup_overlay, center)
+        if decoy_active:
+            pulse = int(self.elapsed_time * 7) % 18
+            for radius in (12 + pulse, 28 + pulse):
+                pygame.draw.circle(
+                    self.screen,
+                    (92, 207, 220),
+                    self._decoy_position,
+                    radius,
+                    2,
+                )
 
     def _draw_hud_panel(
         self,
@@ -2062,7 +2367,17 @@ class Game:
         panel = pygame.Rect(106, 154, 588, 296)
         pygame.draw.rect(self.screen, (23, 28, 43), panel, border_radius=6)
         pygame.draw.rect(self.screen, (207, 72, 87), panel, 1, border_radius=6)
-        for text, y in zip(self._game_over_text, (256, 314, 360), strict=True):
+        title = (
+            "TIME EXPIRED"
+            if self._failure_reason == "The escape time limit expired."
+            else "UNDER ARREST"
+        )
+        texts = (
+            self.terminal_font.render(title, True, (239, 112, 121)),
+            self.small_font.render(self._failure_reason, True, TEXT_COLOR),
+            self._game_over_text[2],
+        )
+        for text, y in zip(texts, (256, 314, 360), strict=True):
             self.screen.blit(text, text.get_rect(center=(WINDOW_WIDTH // 2, y)))
 
     def _draw_debug_log(self) -> None:
@@ -2145,6 +2460,13 @@ def main() -> None:
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     running = False
+                elif (
+                    event.type == pygame.MOUSEBUTTONDOWN
+                    and event.button == 1
+                    and game.completion_summary_active
+                    and game._summary_continue_rect.collidepoint(event.pos)
+                ):
+                    game.handle_enter()
                 elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                     running = False
                 elif event.type == pygame.KEYDOWN and event.key == pygame.K_F1:
@@ -2153,6 +2475,13 @@ def main() -> None:
                     game.reset_learning()
                 elif event.type == pygame.KEYDOWN and event.key == pygame.K_m:
                     game.toggle_mute()
+                elif (
+                    event.type == pygame.KEYDOWN
+                    and pygame.K_1 <= event.key <= pygame.K_5
+                ):
+                    game.activate_powerup(
+                        POWER_UP_ORDER[event.key - pygame.K_1]
+                    )
                 elif (
                     event.type == pygame.KEYDOWN
                     and event.key == pygame.K_s

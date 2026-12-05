@@ -74,6 +74,30 @@ class VisualTests(IsolatedLearningTestCase):
         later_game.handle_enter()
         self.assertFalse(later_game.tutorial_active)
 
+    def test_new_player_flow_is_story_roadmap_tutorial_then_level_one(self) -> None:
+        game = Game(self.screen, show_title=True)
+
+        self.assertEqual(game.level_number, 1)
+        self.assertEqual(tuple(game.progression.completed_levels), ())
+        self.assertEqual(game.progression.total_coins, 0)
+        self.assertFalse(game.progression.tutorial_completed)
+        self.assertFalse(game.progression.story_watched)
+        self.assertEqual(game.progression.attempts_per_level, {})
+
+        game.handle_enter()
+        self.assertTrue(game.story_active)
+        game.skip_story()
+        self.assertTrue(game.main_roadmap_active)
+        game.handle_enter()
+
+        self.assertTrue(game.tutorial_active)
+        self.assertEqual(game.progression.attempts_per_level, {1: 1})
+        game.skip_tutorial()
+        game.update(0.05, RightKey())
+        self.assertFalse(game.tutorial_active)
+        self.assertEqual(game.level_number, 1)
+        self.assertGreater(game.player.rect.centerx, 58)
+
     def test_story_plays_on_a_fresh_launch_when_save_says_it_was_watched(self) -> None:
         first_game = Game(self.screen, show_title=True)
         first_game.start()

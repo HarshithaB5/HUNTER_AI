@@ -125,6 +125,9 @@ class Monster:
         now: float,
         alert_location: Position | None = None,
         avoidance_rects: tuple[pygame.Rect, ...] = (),
+        vision_suppressed: bool = False,
+        vision_radius_multiplier: float = 1.0,
+        alert_overrides_sound: bool = False,
     ) -> None:
         self._path_plans_this_update = 0
         self._avoidance_rects = avoidance_rects
@@ -135,8 +138,14 @@ class Monster:
             player_moving,
             frame_time,
             self.world.walls,
+            vision_suppressed=vision_suppressed,
+            vision_radius_multiplier=vision_radius_multiplier,
         )
-        sound_location = result.sound_location or alert_location
+        sound_location = (
+            alert_location
+            if alert_overrides_sound and alert_location is not None
+            else result.sound_location or alert_location
+        )
         decision = self.decision_engine.update(
             self.rect.center,
             player_rect.center,

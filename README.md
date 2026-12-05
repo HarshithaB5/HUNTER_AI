@@ -24,12 +24,18 @@ the project directory, install the runtime dependency with:
 ```
 
 Press **ENTER** on the title screen to begin.
+The animated opening story plays each time a fresh game process is started.
 
 ## Objective and controls
 
 - Move with **WASD** or the **arrow keys**.
 - Collect all three keys to unlock the red exit; the unlocked exit turns cyan.
 - Reach the exit to escape.
+- Press **1–5** to use a collected smoke bomb, speed boost, decoy, disguise, or
+  security keycard. Gadgets begin appearing from Level 3 onward and are limited
+  to a few charges per level.
+- Press **E** near a security camera to disable it, or near a locked security
+  door after collecting a key to open it.
 - Press **M** to mute or restore audio.
 - Press **F1** to show/hide AI diagnostics, including state, route, target,
   memory, adaptive strategy, and learned hiding-area scores.
@@ -50,21 +56,31 @@ until reaching bounded caps, keeping map dimensions and route costs safe. Each
 generated level has a reproducible seed; `World(level_number, seed=...)` can
 replay a specific variation during debugging.
 
-Every level has exactly three keys and one locked exit. The player must collect
-all keys and reach the exit to complete the level. Every successful exit starts
-a full-screen blue city-route roadmap. It marks completed stops, the unlocked
-next destination, and animates the thief smoothly along the road. After
+Every level has exactly three keys. Collect all keys and reach an exit to
+complete the level; occasional high-security levels add an alternate exit.
+From Level 4 onward, optional bonus coins and occasional hidden treasure can
+increase the first-completion reward. Disabling a camera, using a shortcut, and
+escaping without alarms or detection also count as optional objectives.
+Attempts are persisted per level: the first successful attempt earns five
+stars, then one fewer star per additional attempt down to one star. Replays
+cannot duplicate completion coins, and the roadmap keeps each level's best
+rating. Every successful exit starts a full-screen blue city-route roadmap. It
+marks completed stops, the unlocked next destination, and animates the thief
+smoothly along the road. After
 **LEVEL X UNLOCKED** appears, the game loads that level automatically after a
 short hold; **ENTER** may skip the hold. A compact route history keeps recent
 destinations visible as the roadmap progresses. There is no final level or
 final-victory screen.
 
 Difficulty grows through generated obstacles and patrol routes, not escalating
-police speed. Generated maps validate player and police reachability before
-loading. Adaptive hiding-location scores remain in memory across every level
-transition and current-level restart; **F2** remains the explicit learning
-reset. The same audio manager and looping background track are reused
-indefinitely.
+police speed. Every seventh level is a timed escape, every tenth level is a
+high-security lockdown with an alternate route, and later levels add more
+cameras, alarms, lasers, doors, moving barriers, and officers. Generated maps
+validate player and police reachability before loading; optional pickups are
+placed only on reachable cells and do not block paths. Adaptive hiding-location
+scores remain in memory across every level transition and current-level
+restart; **F2** remains the explicit learning reset. The same audio manager and
+looping background track are reused indefinitely.
 
 ## Visuals and audio
 
@@ -127,8 +143,8 @@ been measured on every device.
 ```text
 ai/                 Perception, memory, decisions, A*, adaptive scoring
 assets/sounds/      Original generated WAV audio
-data/               Persistent monster learning JSON
-game/                Player, police agent, world, collision, keys, audio
+data/               Player progression and per-officer learning JSON
+game/                Player, police agent, world, gadgets, objectives, audio
 reports/             Assignment report and screenshot checklist
 screenshots/         Reserved for manually captured evidence
 tests/               unittest regression and performance tests
@@ -151,8 +167,9 @@ Run all automated tests from the project directory:
 Tests cover AI sensing and transitions, adaptive-learning persistence,
 pathfinding limits, 60-second simulated escape performance, movement and
 collisions, seeded level generation and bounded difficulty, A*-reachable
-objectives, per-level key/exit progression, the animated roadmap, infinite
-advancement, restart and learning retention, rendering, and audio
+objectives and pickups, per-level attempt stars and first-completion rewards,
+power-up effects and expiration, challenge deadlines, the animated roadmap,
+infinite advancement, restart and learning retention, rendering, and audio
 loading/muting/playback gating. Automated tests and headless rendering checks
 do not replace manual playtesting; use
 [`reports/SCREENSHOT_CHECKLIST.md`](reports/SCREENSHOT_CHECKLIST.md) to capture

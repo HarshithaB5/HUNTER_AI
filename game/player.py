@@ -53,13 +53,18 @@ class Player:
         frame_time: float,
         direction: pygame.Vector2,
         walls: list[pygame.Rect],
+        speed_multiplier: float = 1.0,
     ) -> None:
+        if speed_multiplier <= 0:
+            raise ValueError("Player speed multiplier must be positive.")
         movement = pygame.Vector2(direction)
         if movement.length_squared() > 1:
             movement.normalize_ip()
         if movement.length_squared() > 0:
             self.facing = movement
-        self._movement_remainder += movement * PLAYER_SPEED * frame_time
+        self._movement_remainder += (
+            movement * PLAYER_SPEED * speed_multiplier * frame_time
+        )
 
         dx = int(self._movement_remainder.x)
         dy = int(self._movement_remainder.y)

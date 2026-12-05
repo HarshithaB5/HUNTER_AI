@@ -76,6 +76,13 @@ class LevelProgressionTests(IsolatedLearningTestCase):
             player_update.call_args.args[2],
         )
 
+    def test_start_and_manual_restart_count_persisted_level_attempts(self) -> None:
+        self.assertEqual(self.game.progression.attempts_per_level, {1: 1})
+
+        self.game.reset()
+
+        self.assertEqual(self.game.progression.attempts_per_level, {1: 2})
+
     def test_first_three_levels_keep_their_named_layouts(self) -> None:
         worlds = [World(level_number) for level_number in range(1, 4)]
 
@@ -184,6 +191,16 @@ class LevelProgressionTests(IsolatedLearningTestCase):
             [level.moving_obstacle_count for level in levels],
             [0, 0, 0, 0, 0, 0, 1],
         )
+        self.assertEqual(
+            LevelDifficulty.for_level(7).challenge_name,
+            "TIME-LIMITED ESCAPE",
+        )
+        self.assertIsNotNone(LevelDifficulty.for_level(7).time_limit_seconds)
+        self.assertEqual(
+            LevelDifficulty.for_level(10).challenge_name,
+            "HIGH-SECURITY LOCKDOWN",
+        )
+        self.assertIsNone(LevelDifficulty.for_level(6).time_limit_seconds)
 
     def test_police_count_escalates_at_each_three_level_milestone(self) -> None:
         counts = [
@@ -194,6 +211,23 @@ class LevelProgressionTests(IsolatedLearningTestCase):
         self.assertEqual(
             counts,
             [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6],
+        )
+
+    def test_special_level_alternate_exit_is_reachable_and_key_locked(self) -> None:
+        world = World(10)
+        self.assertEqual(len(world.alternate_exit_rects), 1)
+        alternate_exit = world.alternate_exit_rects[0]
+        self.assertIn(alternate_exit, world.collision_walls(False))
+        self.assertNotIn(alternate_exit, world.collision_walls(True))
+
+        positions, neighbors = world._walkable_grid(world.walls)
+        reachable = world._reachable_nodes(
+            world.player_start,
+            positions,
+            neighbors,
+        )
+        self.assertTrue(
+            any(positions[node] == alternate_exit.center for node in reachable)
         )
 
     def test_police_spawns_and_keys_remain_reachable_on_hazard_levels(self) -> None:
