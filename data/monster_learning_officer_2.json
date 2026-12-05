@@ -55,7 +55,7 @@
       "y": 440
     },
     {
-      "observations": 2,
+      "observations": 3,
       "unsuccessful_searches": 0,
       "x": 280,
       "y": 520
@@ -67,13 +67,13 @@
       "y": 600
     },
     {
-      "observations": 2,
+      "observations": 3,
       "unsuccessful_searches": 0,
       "x": 360,
       "y": 280
     },
     {
-      "observations": 2,
+      "observations": 3,
       "unsuccessful_searches": 0,
       "x": 360,
       "y": 360
@@ -85,7 +85,7 @@
       "y": 440
     },
     {
-      "observations": 4,
+      "observations": 5,
       "unsuccessful_searches": 0,
       "x": 360,
       "y": 520
@@ -100,7 +100,19 @@
       "observations": 1,
       "unsuccessful_searches": 0,
       "x": 440,
+      "y": 360
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 440,
       "y": 440
+    },
+    {
+      "observations": 2,
+      "unsuccessful_searches": 0,
+      "x": 440,
+      "y": 520
     },
     {
       "observations": 1,
@@ -109,13 +121,25 @@
       "y": 600
     },
     {
-      "observations": 1,
+      "observations": 13,
+      "unsuccessful_searches": 1,
+      "x": 520,
+      "y": 120
+    },
+    {
+      "observations": 2,
       "unsuccessful_searches": 0,
       "x": 520,
       "y": 200
     },
     {
-      "observations": 2,
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 520,
+      "y": 360
+    },
+    {
+      "observations": 4,
       "unsuccessful_searches": 0,
       "x": 520,
       "y": 440
@@ -123,7 +147,31 @@
     {
       "observations": 1,
       "unsuccessful_searches": 0,
+      "x": 520,
+      "y": 520
+    },
+    {
+      "observations": 7,
+      "unsuccessful_searches": 0,
+      "x": 600,
+      "y": 120
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
       "x": 680,
+      "y": 200
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 680,
+      "y": 440
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 760,
       "y": 440
     }
   ],

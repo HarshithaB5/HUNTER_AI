@@ -61,7 +61,7 @@
       "y": 200
     },
     {
-      "observations": 5,
+      "observations": 6,
       "unsuccessful_searches": 0,
       "x": 200,
       "y": 360
@@ -73,7 +73,13 @@
       "y": 440
     },
     {
-      "observations": 10,
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 200,
+      "y": 520
+    },
+    {
+      "observations": 12,
       "unsuccessful_searches": 0,
       "x": 280,
       "y": 200
@@ -85,21 +91,21 @@
       "y": 280
     },
     {
-      "observations": 1,
+      "observations": 2,
       "unsuccessful_searches": 0,
       "x": 280,
       "y": 360
-    },
-    {
-      "observations": 4,
-      "unsuccessful_searches": 0,
-      "x": 280,
-      "y": 440
     },
     {
       "observations": 5,
       "unsuccessful_searches": 0,
       "x": 280,
+      "y": 440
+    },
+    {
+      "observations": 17,
+      "unsuccessful_searches": 0,
+      "x": 280,
       "y": 520
     },
     {
@@ -109,7 +115,7 @@
       "y": 600
     },
     {
-      "observations": 1,
+      "observations": 2,
       "unsuccessful_searches": 0,
       "x": 360,
       "y": 120
@@ -121,85 +127,91 @@
       "y": 200
     },
     {
-      "observations": 13,
-      "unsuccessful_searches": 1,
+      "observations": 14,
+      "unsuccessful_searches": 4,
       "x": 360,
       "y": 280
     },
     {
-      "observations": 3,
+      "observations": 5,
       "unsuccessful_searches": 0,
       "x": 360,
       "y": 360
     },
     {
-      "observations": 2,
+      "observations": 3,
       "unsuccessful_searches": 0,
       "x": 360,
       "y": 520
     },
     {
-      "observations": 4,
-      "unsuccessful_searches": 0,
-      "x": 440,
-      "y": 200
-    },
-    {
-      "observations": 4,
-      "unsuccessful_searches": 0,
-      "x": 440,
-      "y": 280
-    },
-    {
-      "observations": 1,
-      "unsuccessful_searches": 0,
-      "x": 440,
-      "y": 360
-    },
-    {
       "observations": 2,
       "unsuccessful_searches": 0,
-      "x": 440,
-      "y": 440
-    },
-    {
-      "observations": 3,
-      "unsuccessful_searches": 0,
-      "x": 440,
-      "y": 520
-    },
-    {
-      "observations": 1,
-      "unsuccessful_searches": 0,
-      "x": 440,
+      "x": 360,
       "y": 600
     },
     {
-      "observations": 1,
+      "observations": 5,
       "unsuccessful_searches": 0,
-      "x": 520,
-      "y": 120
+      "x": 440,
+      "y": 200
     },
     {
       "observations": 6,
       "unsuccessful_searches": 0,
-      "x": 520,
-      "y": 200
+      "x": 440,
+      "y": 280
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 440,
+      "y": 360
     },
     {
       "observations": 3,
       "unsuccessful_searches": 0,
+      "x": 440,
+      "y": 440
+    },
+    {
+      "observations": 5,
+      "unsuccessful_searches": 0,
+      "x": 440,
+      "y": 520
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 440,
+      "y": 600
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
       "x": 520,
-      "y": 280
+      "y": 120
     },
     {
       "observations": 8,
       "unsuccessful_searches": 0,
       "x": 520,
+      "y": 200
+    },
+    {
+      "observations": 4,
+      "unsuccessful_searches": 0,
+      "x": 520,
+      "y": 280
+    },
+    {
+      "observations": 10,
+      "unsuccessful_searches": 2,
+      "x": 520,
       "y": 360
     },
     {
-      "observations": 3,
+      "observations": 6,
       "unsuccessful_searches": 0,
       "x": 520,
       "y": 440
@@ -214,10 +226,16 @@
       "observations": 1,
       "unsuccessful_searches": 0,
       "x": 600,
+      "y": 280
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 600,
       "y": 360
     },
     {
-      "observations": 4,
+      "observations": 5,
       "unsuccessful_searches": 0,
       "x": 600,
       "y": 440

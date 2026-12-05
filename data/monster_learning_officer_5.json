@@ -1,0 +1,35 @@
+{
+  "locations": [
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 200,
+      "y": 200
+    },
+    {
+      "observations": 2,
+      "unsuccessful_searches": 0,
+      "x": 280,
+      "y": 200
+    },
+    {
+      "observations": 1,
+      "unsuccessful_searches": 0,
+      "x": 280,
+      "y": 280
+    },
+    {
+      "observations": 2,
+      "unsuccessful_searches": 0,
+      "x": 360,
+      "y": 280
+    },
+    {
+      "observations": 2,
+      "unsuccessful_searches": 0,
+      "x": 440,
+      "y": 280
+    }
+  ],
+  "version": 1
+}
